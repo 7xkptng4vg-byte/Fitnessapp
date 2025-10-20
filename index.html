@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dimos Fitnessmanagement</title>
+  <style>
+    :root{
+      --bg: rgb(0,160,245);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.65);
+      --control-bg: #ffffff;
+      --control-text: #000000;
+      --border: rgba(255,255,255,0.35);
+    }
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Header & Nav */
+    header{
+      display:flex; align-items:center; gap:12px;
+      padding:14px 18px; border-bottom: 1px solid var(--border);
+    }
+    .brand{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:1.05rem; letter-spacing:.2px; }
+    .brand svg{ width:28px; height:28px; flex:0 0 28px; }
+    nav{ margin-left:auto; display:flex; gap:10px; }
+    .nav-btn{
+      background: var(--control-bg); color: var(--control-text);
+      border: none; border-radius: 10px; padding:8px 14px; font-weight:600; cursor:pointer;
+      transition: transform .04s ease, filter .2s ease; box-shadow: 0 1px 0 rgba(0,0,0,.05);
+    }
+    .nav-btn[aria-current="page"]{ outline: 2px solid #fff; outline-offset: 2px; }
+    .nav-btn:active{ transform: translateY(1px); }
+
+    main{ max-width: 1100px; margin: 0 auto; padding: 18px; }
+
+    /* Controls */
+    .controls, .row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .controls{ margin: 8px 0 16px; }
+    label{ font-size:.95rem; color: var(--text); opacity:.9; }
+    select, input[type="text"], input[type="number"], input[type="date"], input[type="search"], .btn{
+      background: var(--control-bg); color: var(--control-text);
+      border: 1px solid rgba(0,0,0,.1); border-radius: 10px; padding: 8px 10px; min-height: 38px;
+    }
+    select{ min-width: 220px; }
+    input[type="date"]{ min-width: 180px; }
+    .btn{ cursor:pointer; font-weight:600; }
+
+    /* Cards & tables */
+    .card{ border:1px solid var(--border); border-radius: 14px; padding: 14px; background: rgba(255,255,255,0.06); backdrop-filter: blur(2px); }
+    .grid{ display:grid; grid-template-columns: 1fr; gap:16px; }
+    @media (min-width: 900px){ .grid{ grid-template-columns: 1.1fr .9fr; } }
+
+    table{ width:100%; border-collapse: collapse; }
+    th, td{ border-bottom:1px solid var(--border); padding:10px 8px; text-align:left; }
+    th{ font-weight:700; color: var(--text); }
+    tbody tr:hover{ background: rgba(255,255,255,0.08); }
+
+    .summary-table{ width:auto; min-width: 320px; }
+    .summary-table td{ padding: 8px 10px; }
+    .summary-label{ color: var(--muted); }
+    .summary-value{ font-weight:700; }
+
+    .muted{ color: var(--muted); }
+    .hint{ font-size:.9rem; color:var(--muted); }
+
+    /* Chart */
+    .chart-wrap{ width:100%; height: 360px; border:1px solid var(--border); border-radius: 14px; padding: 10px; background: rgba(255,255,255,0.06); }
+    svg.chart{ width:100%; height:100%; display:block; }
+
+    /* Pages */
+    [data-page]{ display:none; }
+    [data-page].active{ display:block; }
+
+    /* Actions */
+    .actions{ display:flex; gap:8px; }
+    .link-btn{ background: var(--control-bg); color: var(--control-text); border:1px solid rgba(0,0,0,.1); border-radius: 8px; padding:6px 10px; font-weight:600; cursor:pointer; }
+
+    /* Forms */
+    .form-block{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .spacer{ height:8px; }
+
+    /* Footer note */
+    footer{ padding: 18px; text-align:center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" title="Dimos Fitnessmanagement">
+      <!-- Inline Hantel (Dumbbell) Icon -->
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="22" width="10" height="20" rx="2"></rect>
+          <rect x="52" y="22" width="10" height="20" rx="2"></rect>
+          <rect x="12" y="26" width="8" height="12" rx="1"></rect>
+          <rect x="44" y="26" width="8" height="12" rx="1"></rect>
+          <path d="M20 32h24" />
+        </g>
+      </svg>
+      <span> Dimos Fitnessmanagement</span>
+    </div>
+    <nav>
+      <button class="nav-btn" id="btnNavDashboard" aria-current="page">Dashboard</button>
+      <button class="nav-btn" id="btnNavErfassen">Übung erfassen</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="page-dashboard" data-page class="active">
+      <div class="controls">
+        <label for="ddExerciseDashboard">Übung auswählen:</label>
+        <select id="ddExerciseDashboard"></select>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3 style="margin:4px 0 10px">Zusammenfassung</h3>
+          <table class="summary-table">
+            <tbody>
+              <tr>
+                <td class="summary-label">Ausgewählte Übung</td>
+                <td class="summary-value" id="sumExercise">–</td>
+              </tr>
+              <tr>
+                <td class="summary-label">Anzahl Wiederholungen gesamt</td>
+                <td class="summary-value" id="sumAll">0</td>
+              </tr>
+              <tr>
+                <td class="summary-label">Anzahl Wiederholungen aktuelles Jahr</td>
+                <td class="summary-value" id="sumYear">0</td>
+              </tr>
+              <tr>
+                <td class="summary-label">Anzahl Wiederholungen aktueller Monat</td>
+                <td class="summary-value" id="sumMonth">0</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="hint" style="margin-top:10px">Die Werte beziehen sich auf die ausgewählte Übung.</p>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:4px 0 10px">Grafik-Filter</h3>
+          <div class="controls">
+            <label for="filterYear">Jahr:</label>
+            <select id="filterYear"></select>
+            <label for="filterMonth">Monat:</label>
+            <select id="filterMonth" disabled></select>
+          </div>
+          <p class="hint">Wenn nur das Jahr ("Alle Jahre") angezeigt wird, zeigt die Grafik Summen pro Jahr (nur Jahre mit Werten). Wenn zusätzlich ein Monat gewählt ist, zeigt die X‑Achse die Tage des Monats.</p>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+      <div class="chart-wrap">
+        <svg class="chart" id="chartSvg" viewBox="0 0 900 360" preserveAspectRatio="none" role="img" aria-label="Verlaufsdiagramm"></svg>
+      </div>
+    </section>
+
+    <!-- ÜBUNG ERFASSEN -->
+    <section id="page-erfassen" data-page>
+      <div class="card">
+        <h3 style="margin:4px 0 10px">Neue Übung anlegen</h3>
+        <div class="form-block">
+          <input id="txtNewExercise" type="text" placeholder="Übung (z. B. Kniebeuge)" />
+          <button class="btn" id="btnAddExercise">Übung speichern</button>
+        </div>
+        <p class="hint">Erfasste Übungen erscheinen in allen Dropdowns.</p>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="card">
+        <h3 style="margin:4px 0 10px">Wiederholungen erfassen</h3>
+        <div class="form-block">
+          <label class="visually-hidden" for="ddExerciseInput"></label>
+          <select id="ddExerciseInput"></select>
+
+          <input id="dateInput" type="date" />
+          <input id="repsInput" type="number" min="1" step="1" placeholder="Anzahl Wiederholungen" />
+          <input id="weightInput" type="number" step="0.1" min="0" placeholder="Gewicht (optional)" />
+          <button class="btn" id="btnAddEntry">Eintrag hinzufügen</button>
+        </div>
+        <p class="hint">Einträge werden nach Datum (absteigend) angezeigt. Standardmäßig siehst du den aktuellen Monat.</p>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between; align-items: center;">
+          <h3 style="margin:4px 0 10px">Einträge</h3>
+          <div class="controls">
+            <label for="filterMonthList">Monatsfilter:</label>
+            <select id="filterMonthList"></select>
+          </div>
+        </div>
+
+        <div id="entriesContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <small>Zeitraum für Datumsfelder & Dropdowns: 01.01.2025 – 31.12.2035</small>
+  </footer>
+
+  <script>
+    (function(){
+      const MIN_DATE = '2025-01-01';
+      const MAX_DATE = '2035-12-31';
+
+      const KEYS = {
+        exercises: 'dfm_exercises_v1',
+        entries: 'dfm_entries_v1'
+      };
+
+      /*** State & Storage ***/
+      function loadExercises(){
+        try{ return JSON.parse(localStorage.getItem(KEYS.exercises) || '[]'); } catch(e){ return []; }
+      }
+      function saveExercises(list){ localStorage.setItem(KEYS.exercises, JSON.stringify(list)); }
+
+      function loadEntries(){
+        try{ return JSON.parse(localStorage.getItem(KEYS.entries) || '[]'); } catch(e){ return []; }
+      }
+      function saveEntries(list){ localStorage.setItem(KEYS.entries, JSON.stringify(list)); }
+
+      function uniqueId(){ return 'id_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36); }
+
+      function clampDateStr(d){ if(d < MIN_DATE) return MIN_DATE; if(d > MAX_DATE) return MAX_DATE; return d; }
+
+      /*** Elements ***/
+      const pageDashboard = document.getElementById('page-dashboard');
+      const pageErfassen = document.getElementById('page-erfassen');
+      const btnNavDashboard = document.getElementById('btnNavDashboard');
+      const btnNavErfassen = document.getElementById('btnNavErfassen');
+
+      const ddExerciseDashboard = document.getElementById('ddExerciseDashboard');
+      const sumExerciseEl = document.getElementById('sumExercise');
+      const sumAllEl = document.getElementById('sumAll');
+      const sumYearEl = document.getElementById('sumYear');
+      const sumMonthEl = document.getElementById('sumMonth');
+
+      const filterYear = document.getElementById('filterYear');
+      const filterMonth = document.getElementById('filterMonth');
+
+      const chartSvg = document.getElementById('chartSvg');
+
+      const txtNewExercise = document.getElementById('txtNewExercise');
+      const btnAddExercise = document.getElementById('btnAddExercise');
+
+      const ddExerciseInput = document.getElementById('ddExerciseInput');
+      const dateInput = document.getElementById('dateInput');
+      const repsInput = document.getElementById('repsInput');
+      const weightInput = document.getElementById('weightInput');
+      const btnAddEntry = document.getElementById('btnAddEntry');
+
+      const filterMonthList = document.getElementById('filterMonthList');
+      const entriesContainer = document.getElementById('entriesContainer');
+
+      /*** Init controls with min/max constraints ***/
+      function setupDateBounds(){
+        dateInput.min = MIN_DATE; dateInput.max = MAX_DATE;
+        // default today within bounds
+        const today = new Date();
+        const isoToday = toISODate(today);
+        dateInput.value = clampDateStr(isoToday);
+      }
+
+      function setupYearMonthFilters(){
+        // Year filter: include "Alle Jahre" + 2025..2035
+        filterYear.innerHTML = '';
+        const optAll = document.createElement('option'); optAll.value = 'all'; optAll.textContent = 'Alle Jahre'; filterYear.appendChild(optAll);
+        for(let y=2025; y<=2035; y++){
+          const o = document.createElement('option'); o.value = String(y); o.textContent = String(y); filterYear.appendChild(o);
+        }
+        filterMonth.innerHTML = '';
+        const optAllM = document.createElement('option'); optAllM.value = 'all'; optAllM.textContent = 'Alle Monate'; filterMonth.appendChild(optAllM);
+        for(let m=1; m<=12; m++){
+          const o = document.createElement('option'); o.value = String(m).padStart(2,'0'); o.textContent = m.toString().padStart(2,'0'); filterMonth.appendChild(o);
+        }
+        filterYear.value = 'all';
+        filterMonth.value = 'all';
+        filterMonth.disabled = true; // wird erst mit gewähltem Jahr sinnvoll
+      }
+
+      function setupEntriesMonthList(){
+        // Build month list from existing entries, default to current month
+        const entries = loadEntries();
+        const items = new Set();
+        const min = new Date(MIN_DATE), max = new Date(MAX_DATE);
+        for(const e of entries){
+          const d = new Date(e.date);
+          if(d>=min && d<=max){
+            const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+            items.add(key);
+          }
+        }
+        const today = new Date();
+        const currentKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+        const sorted = Array.from(items).sort().reverse();
+        filterMonthList.innerHTML = '';
+        const optCur = document.createElement('option'); optCur.value = currentKey; optCur.textContent = 'Aktueller Monat'; filterMonthList.appendChild(optCur);
+        // Add explicit months within range that have entries (excluding current already added)
+        for(const key of sorted){ if(key!==currentKey){ const o=document.createElement('option'); o.value=key; o.textContent = formatMonthKey(key); filterMonthList.appendChild(o);} }
+        // Fallback when no entries yet: still set to current
+        filterMonthList.value = currentKey;
+      }
+
+      /*** Navigation ***/
+      function showPage(id){
+        for(const sec of document.querySelectorAll('[data-page]')) sec.classList.remove('active');
+        if(id==='dashboard'){ pageDashboard.classList.add('active'); btnNavDashboard.setAttribute('aria-current','page'); btnNavErfassen.removeAttribute('aria-current'); }
+        else{ pageErfassen.classList.add('active'); btnNavErfassen.setAttribute('aria-current','page'); btnNavDashboard.removeAttribute('aria-current'); }
+        location.hash = id;
+      }
+      btnNavDashboard.addEventListener('click', ()=>showPage('dashboard'));
+      btnNavErfassen.addEventListener('click', ()=>showPage('erfassen'));
+      window.addEventListener('hashchange', ()=>{
+        const h = location.hash.replace('#','');
+        showPage(h==='erfassen' ? 'erfassen' : 'dashboard');
+      });
+
+      /*** Exercises dropdowns ***/
+      function refreshExerciseDropdowns(){
+        let list = loadExercises();
+        list = list.sort((a,b)=> a.localeCompare(b,'de',{sensitivity:'base'}));
+        fillSelect(ddExerciseDashboard, list, '— Bitte Übung wählen —');
+        fillSelect(ddExerciseInput, list, '— Bitte Übung wählen —');
+      }
+
+      function fillSelect(selectEl, items, placeholder){
+        const prev = selectEl.value;
+        selectEl.innerHTML = '';
+        const ph = document.createElement('option'); ph.value = ''; ph.textContent = placeholder; ph.disabled = true; ph.selected = true; selectEl.appendChild(ph);
+        for(const name of items){ const o=document.createElement('option'); o.value = name; o.textContent = name; selectEl.appendChild(o); }
+        // try keep previous selection if still valid
+        if(Array.from(selectEl.options).some(o=>o.value===prev)) selectEl.value = prev;
+      }
+
+      /*** Add exercise ***/
+      btnAddExercise.addEventListener('click', ()=>{
+        const name = (txtNewExercise.value||'').trim();
+        if(!name){ alert('Bitte einen Übungsnamen eingeben.'); return; }
+        const list = loadExercises();
+        const exists = list.some(x => x.toLowerCase() === name.toLowerCase());
+        if(exists){ alert('Diese Übung existiert bereits.'); return; }
+        list.push(name);
+        saveExercises(list);
+        txtNewExercise.value = '';
+        refreshExerciseDropdowns();
+        // also preselect on inputs for convenience
+        ddExerciseInput.value = name;
+        ddExerciseDashboard.value = name;
+        updateDashboard();
+      });
+
+      /*** Add entry ***/
+      btnAddEntry.addEventListener('click', ()=>{
+        const exercise = ddExerciseInput.value;
+        const date = clampDateStr(dateInput.value || '');
+        const reps = parseInt(repsInput.value, 10);
+        const weight = weightInput.value !== '' ? parseFloat(weightInput.value) : null;
+        if(!exercise){ alert('Bitte eine Übung auswählen.'); return; }
+        if(!date){ alert('Bitte ein Datum wählen.'); return; }
+        if(!(reps > 0)){ alert('Bitte eine positive Anzahl an Wiederholungen eingeben.'); return; }
+        const entries = loadEntries();
+        entries.push({ id: uniqueId(), exercise, date, reps, weight, createdAt: Date.now() });
+        saveEntries(entries);
+        repsInput.value = '';
+        weightInput.value = '';
+        // Refresh UI
+        setupEntriesMonthList();
+        renderEntriesTable();
+        updateDashboard();
+      });
+
+      /*** Dashboard interactions ***/
+      ddExerciseDashboard.addEventListener('change', ()=>{ updateDashboard(); });
+      filterYear.addEventListener('change', ()=>{
+        filterMonth.disabled = (filterYear.value==='all');
+        if(filterYear.value==='all'){ filterMonth.value = 'all'; }
+        drawChart();
+      });
+      filterMonth.addEventListener('change', ()=>{ drawChart(); });
+
+      /*** Entries list filter ***/
+      filterMonthList.addEventListener('change', ()=>{ renderEntriesTable(); });
+
+      /*** Dashboard summary & chart ***/
+      function updateDashboard(){
+        const exercise = ddExerciseDashboard.value;
+        sumExerciseEl.textContent = exercise || '–';
+        const entries = loadEntries().filter(e=> e.exercise === exercise);
+        const {totalAll, totalYear, totalMonth} = summarize(entries);
+        sumAllEl.textContent = String(totalAll);
+        sumYearEl.textContent = String(totalYear);
+        sumMonthEl.textContent = String(totalMonth);
+        drawChart();
+      }
+
+      function summarize(entries){
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth()+1;
+        let totalAll=0, totalYear=0, totalMonth=0;
+        for(const e of entries){
+          totalAll += e.reps;
+          const d = new Date(e.date);
+          if(d.getFullYear()===y){
+            totalYear += e.reps;
+            if((d.getMonth()+1)===m){ totalMonth += e.reps; }
+          }
+        }
+        return { totalAll, totalYear, totalMonth };
+      }
+
+      function drawChart(){
+        const exercise = ddExerciseDashboard.value;
+        const entriesAll = loadEntries().filter(e=> e.exercise === exercise);
+        // Determine mode
+        const yearSel = filterYear.value; // 'all' or YYYY
+        const monthSel = filterMonth.value; // 'all' or MM
+
+        let series = [];
+        let xTitle = '';
+        if(yearSel === 'all'){
+          // Aggregate per year (only years with values)
+          const map = new Map();
+          for(const e of entriesAll){
+            const y = new Date(e.date).getFullYear();
+            if(y<2025 || y>2035) continue;
+            map.set(y, (map.get(y)||0) + e.reps);
+          }
+          const keys = Array.from(map.keys()).sort((a,b)=>a-b);
+          series = keys.map(y=>({ label: String(y), value: map.get(y) }));
+          xTitle = 'Jahre';
+        } else if(monthSel !== 'all'){
+          // Specific year + month -> per day of that month
+          const Y = parseInt(yearSel,10);
+          const M = parseInt(monthSel,10); // 1..12
+          const days = daysInMonth(Y, M);
+          const arr = new Array(days).fill(0);
+          for(const e of entriesAll){
+            const d = new Date(e.date);
+            if(d.getFullYear()===Y && (d.getMonth()+1)===M){
+              arr[d.getDate()-1] += e.reps;
+            }
+          }
+          series = arr.map((v,i)=>({ label: String(i+1), value: v }));
+          xTitle = `Tage in ${String(M).padStart(2,'0')}.${Y}`;
+        } else {
+          // Jahr gesetzt, aber kein Monat -> wie Vorgabe: X‑Achse Jahre (Summen je Jahr)
+          const map = new Map();
+          for(const e of entriesAll){
+            const y = new Date(e.date).getFullYear();
+            if(y<2025 || y>2035) continue;
+            map.set(y, (map.get(y)||0) + e.reps);
+          }
+          const keys = Array.from(map.keys()).sort((a,b)=>a-b);
+          series = keys.map(y=>({ label: String(y), value: map.get(y) }));
+          xTitle = 'Jahre';
+        }
+
+        renderLineChart(chartSvg, series, { xTitle });
+      }
+
+      function renderLineChart(svgEl, series, { xTitle='' }={}){
+        const W = svgEl.viewBox.baseVal.width || 900;
+        const H = svgEl.viewBox.baseVal.height || 360;
+        const m = { top: 20, right: 20, bottom: 42, left: 54 };
+        const innerW = W - m.left - m.right;
+        const innerH = H - m.top - m.bottom;
+
+        // Clear
+        while(svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
+
+        // Background (transparent to blend with card)
+        // Axes scales
+        const values = series.map(s=>s.value);
+        const maxV = Math.max(0, ...values);
+        const yMax = niceMax(maxV);
+        const yScale = v => (innerH - (v / (yMax||1)) * innerH) + m.top;
+        const xCount = Math.max(1, series.length);
+        const xScale = i => (xCount===1 ? innerW/2 : (i/(xCount-1))*innerW) + m.left;
+
+        // Axes lines
+        const axes = document.createElementNS('http://www.w3.org/2000/svg','g');
+        axes.setAttribute('stroke', '#ffffff');
+        axes.setAttribute('fill', 'none');
+        axes.setAttribute('stroke-width','1');
+        // X axis
+        axes.appendChild(line(m.left, m.top+innerH, m.left+innerW, m.top+innerH));
+        // Y axis
+        axes.appendChild(line(m.left, m.top, m.left, m.top+innerH));
+        svgEl.appendChild(axes);
+
+        // Y ticks & labels (5)
+        const yTicks = 5;
+        for(let i=0;i<=yTicks;i++){
+          const val = (yMax/yTicks)*i;
+          const y = yScale(val);
+          const l = line(m.left, y, m.left+innerW, y);
+          l.setAttribute('stroke', 'rgba(255,255,255,0.25)');
+          svgEl.appendChild(l);
+
+          const t = textEl(String(Math.round(val)), m.left-8, y+4, 'end');
+          svgEl.appendChild(t);
+        }
+
+        // X labels (thin out if too many)
+        const maxXLabels = 16;
+        const step = Math.max(1, Math.ceil(series.length / maxXLabels));
+        series.forEach((s, i)=>{
+          const x = xScale(i);
+          const y = m.top+innerH;
+          if(i % step === 0){
+            const t = textEl(s.label, x, y+16, 'middle');
+            svgEl.appendChild(t);
+          }
+        });
+
+        // Title on X
+        const title = textEl(xTitle, m.left + innerW/2, m.top+innerH+30, 'middle');
+        title.setAttribute('class','muted');
+        svgEl.appendChild(title);
+
+        // Line path
+        const pts = series.map((s,i)=> xScale(i)+','+yScale(s.value)).join(' ');
+        const poly = document.createElementNS('http://www.w3.org/2000/svg','polyline');
+        poly.setAttribute('points', pts);
+        poly.setAttribute('fill','none');
+        poly.setAttribute('stroke','#ffffff');
+        poly.setAttribute('stroke-width','2.5');
+        svgEl.appendChild(poly);
+
+        // Points
+        series.forEach((s,i)=>{
+          const cx = xScale(i), cy = yScale(s.value);
+          const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', 3.5);
+          c.setAttribute('fill', '#ffffff');
+          svgEl.appendChild(c);
+
+          // value label (small)
+          const tv = textEl(String(s.value), cx, cy-8, 'middle');
+          tv.setAttribute('font-size','10');
+          svgEl.appendChild(tv);
+        });
+
+        // Helper creators
+        function line(x1,y1,x2,y2){
+          const l = document.createElementNS('http://www.w3.org/2000/svg','line');
+          l.setAttribute('x1',x1); l.setAttribute('y1',y1); l.setAttribute('x2',x2); l.setAttribute('y2',y2);
+          return l;
+        }
+        function textEl(str, x, y, anchor){
+          const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+          t.textContent = str; t.setAttribute('x', x); t.setAttribute('y', y);
+          t.setAttribute('fill', '#ffffff');
+          t.setAttribute('font-size','11');
+          t.setAttribute('text-anchor', anchor||'start');
+          return t;
+        }
+        function niceMax(v){
+          if(v<=10) return Math.max(10, Math.ceil(v/10)*10);
+          const pow = Math.pow(10, Math.floor(Math.log10(v)));
+          const n = Math.ceil(v / pow);
+          const nice = (n<=3?3: n<=5?5: n<=8?8:10) * pow;
+          return nice;
+        }
+      }
+
+      /*** Entries table ***/
+      function renderEntriesTable(){
+        const key = filterMonthList.value; // YYYY-MM
+        const [y, m] = key.split('-').map(x=>parseInt(x,10));
+        const entries = loadEntries()
+          .filter(e=>{
+            const d = new Date(e.date);
+            return d.getFullYear()===y && (d.getMonth()+1)===m;
+          })
+          .sort((a,b)=> (a.date<b.date?1:-1) || (b.createdAt - a.createdAt));
+
+        if(entries.length===0){ entriesContainer.innerHTML = '<p class="hint">Keine Einträge für diesen Monat.</p>'; return; }
+
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        thead.innerHTML = '<tr><th>Datum</th><th>Übung</th><th>Wiederholungen</th><th>Gewicht</th><th>Aktionen</th></tr>';
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+
+        for(const e of entries){
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${formatDateDisplay(e.date)}</td>
+            <td>${escapeHtml(e.exercise)}</td>
+            <td>${e.reps}</td>
+            <td>${formatWeight(e.weight)}</td>
+            <td class="actions"></td>
+          `;
+          const actions = tr.querySelector('.actions');
+          const btnEdit = document.createElement('button'); btnEdit.className='link-btn'; btnEdit.textContent='Bearbeiten';
+          const btnDel = document.createElement('button'); btnDel.className='link-btn'; btnDel.textContent='Löschen';
+          actions.appendChild(btnEdit); actions.appendChild(btnDel);
+
+          btnDel.addEventListener('click', ()=>{
+            if(confirm('Diesen Eintrag löschen?')){
+              const list = loadEntries();
+              const idx = list.findIndex(x=>x.id===e.id);
+              if(idx>-1){ list.splice(idx,1); saveEntries(list); }
+              setupEntriesMonthList();
+              renderEntriesTable();
+              updateDashboard();
+            }
+          });
+
+          btnEdit.addEventListener('click', ()=>{
+            enterEditMode(tr, e);
+          });
+
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        entriesContainer.innerHTML = '';
+        entriesContainer.appendChild(table);
+      }
+
+      function enterEditMode(tr, entry){
+        const exercises = loadExercises().sort((a,b)=> a.localeCompare(b,'de',{sensitivity:'base'}));
+        tr.innerHTML = '';
+        const tdDate = document.createElement('td');
+        const inpDate = document.createElement('input'); inpDate.type='date'; inpDate.value = clampDateStr(entry.date); inpDate.min=MIN_DATE; inpDate.max=MAX_DATE; tdDate.appendChild(inpDate);
+        const tdEx = document.createElement('td');
+        const sel = document.createElement('select'); exercises.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o); }); sel.value=entry.exercise; tdEx.appendChild(sel);
+        const tdReps = document.createElement('td');
+        const inpReps = document.createElement('input'); inpReps.type='number'; inpReps.min='1'; inpReps.step='1'; inpReps.value=String(entry.reps); tdReps.appendChild(inpReps);
+        const tdW = document.createElement('td');
+        const inpW = document.createElement('input'); inpW.type='number'; inpW.step='0.1'; inpW.min='0'; inpW.placeholder='Gewicht (optional)'; if(entry.weight !== undefined && entry.weight !== null){ inpW.value=String(entry.weight); } tdW.appendChild(inpW);
+        const tdAct = document.createElement('td'); tdAct.className='actions';
+        const btnSave = document.createElement('button'); btnSave.className='link-btn'; btnSave.textContent='Speichern';
+        const btnCancel = document.createElement('button'); btnCancel.className='link-btn'; btnCancel.textContent='Abbrechen';
+        tdAct.appendChild(btnSave); tdAct.appendChild(btnCancel);
+
+        tr.appendChild(tdDate); tr.appendChild(tdEx); tr.appendChild(tdReps); tr.appendChild(tdW); tr.appendChild(tdAct);
+
+        btnCancel.addEventListener('click', ()=>{ renderEntriesTable(); });
+        btnSave.addEventListener('click', ()=>{
+          const d = clampDateStr(inpDate.value||'');
+          const r = parseInt(inpReps.value,10);
+          const ex = sel.value;
+        const w = inpW.value !== '' ? parseFloat(inpW.value) : null;
+          if(!ex || !d || !(r>0)){ alert('Bitte gültige Werte eingeben.'); return; }
+          const list = loadEntries();
+          const i = list.findIndex(x=>x.id===entry.id);
+          if(i>-1){ list[i] = { ...entry, date: d, reps: r, exercise: ex, weight: w }; saveEntries(list); }
+          setupEntriesMonthList();
+          renderEntriesTable();
+          updateDashboard();
+        });
+      }
+
+      /*** Helpers ***/
+      function toISODate(d){
+        const y = d.getFullYear();
+        const m = String(d.getMonth()+1).padStart(2,'0');
+        const day = String(d.getDate()).padStart(2,'0');
+        return `${y}-${m}-${day}`;
+      }
+      function formatDateDisplay(iso){
+        const [y,m,d] = iso.split('-');
+        return `${d}.${m}.${y}`;
+      }
+      function formatWeight(val){ return (val===null || val===undefined || val==='') ? '–' : String(val); }
+      function formatMonthKey(key){ // YYYY-MM -> MM.YYYY
+        const [y,m] = key.split('-');
+        return `${m}.${y}`;
+      }
+      function daysInMonth(y, m){ return new Date(y, m, 0).getDate(); }
+      function escapeHtml(str){ return str.replace(/[&<>"']/g, (ch)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch])); }
+
+      /*** Boot ***/
+      function boot(){
+        setupDateBounds();
+        setupYearMonthFilters();
+        refreshExerciseDropdowns();
+        setupEntriesMonthList();
+        renderEntriesTable();
+        updateDashboard();
+
+        // Start page via hash
+        const h = location.hash.replace('#','');
+        showPage(h==='erfassen' ? 'erfassen' : 'dashboard');
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
